@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shoal — Fish Prediction & Ocean Navigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Oswald:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --outer:#cfcbc3;
+    --frame:#dcd9d0;
+    --cream:#efede3;
+    --sheet:#fcfbf7;
+    --ink:#1f2228;
+    --ink-2:#4a4d55;
+    --muted:#8a8c90;
+    --line:#e2dfd4;
+    --red:#c3182c;
+    --blue:#2a6ef5;
+    --teal:#139aa6;
+    --serif:"Marcellus", Georgia, serif;
+    --sans:"Montserrat", system-ui, sans-serif;
+    --ui:"Inter", system-ui, sans-serif;
+    --cond:"Oswald", Impact, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--outer);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;background:var(--cream)}
+  /* custom scrollbar */
+  @supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:#b9b4a6 var(--cream)}}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:var(--cream)}
+  ::-webkit-scrollbar-thumb{background:#c9c4b6;border-radius:999px;border:3px solid var(--cream)}
+  ::-webkit-scrollbar-thumb:hover{background:var(--ink)}
+  ::-webkit-scrollbar-thumb:active{background:var(--red)}
+  ::-webkit-scrollbar-corner{background:var(--cream)}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  /* ---------- App frame (inspo 1) ---------- */
+  .frame{width:100%}
+  .app{background:var(--cream);display:grid;grid-template-columns:84px 1fr;min-height:100vh;position:relative}
+  .rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;padding:26px 0 28px;border-right:1px solid #d9d6cb;margin:0 0 0 0}
+  .rail .logo{width:34px;height:34px;margin-bottom:auto}
+  .rail nav{display:flex;flex-direction:column;gap:30px;margin:auto 0}
+  .rail nav a{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--ink);transition:background .2s}
+  .rail nav a:hover,.rail nav a.on{background:#e3e0d4}
+  .rail .menu{margin-top:auto;width:44px;height:44px;border-radius:50%;background:#e4e1d6;display:grid;place-items:center}
+  .rail svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+  main{min-width:0}
+  .topbar{display:flex;align-items:center;gap:18px;padding:26px 56px 0 36px}
+  .search{display:flex;align-items:center;gap:12px;flex:1;color:var(--muted);font-size:13px}
+  .search input{border:0;background:none;font:inherit;color:var(--ink);width:100%;outline:none}
+  .search input::placeholder{color:var(--muted)}
+  .user{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#9fd8cf,#3d7f86);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;letter-spacing:.5px}
+  .bell{margin-left:28px;position:relative}
+  .bell::after{content:"";position:absolute;top:1px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--cream)}
+  .bell svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.5}
+
+  /* ---------- Hero / forecast detail (inspo 1) ---------- */
+  .hero{position:relative;display:grid;grid-template-columns:110px 300px 1fr;column-gap:64px;padding:56px 86px 0 70px}
+  .hero::before{content:"";position:absolute;left:10%;right:5%;top:330px;bottom:-56px;background:var(--sheet);z-index:0}
+  .hero > *{position:relative;z-index:1}
+  .stepper{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:80px}
+  .stepper button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;transition:.2s}
+  .stepper button.ring{border:1px solid #cfcbc0}
+  .stepper button:hover{background:#e4e1d5}
+  .stepper svg{width:14px;height:14px;fill:none;stroke:var(--ink);stroke-width:1.5}
+  .stepper .count{font-size:11px;color:var(--muted);letter-spacing:1px}
+
+  .cover-wrap{grid-row:span 2}
+  .cover{width:300px;height:420px;border-radius:2px 4px 4px 2px;overflow:hidden;position:relative;
+    box-shadow:-2px 0 0 rgba(255,255,255,.08) inset, 0 40px 60px -20px rgba(40,38,30,.45), 0 12px 24px -10px rgba(40,38,30,.3), 30px 50px 80px -30px rgba(40,38,30,.25);
+    transition:transform .5s cubic-bezier(.2,.7,.2,1), opacity .35s}
+  .cover::after{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.08) 60%,transparent)}
+  .cover.swap{opacity:0;transform:translateY(14px)}
+  .cover svg{display:block;width:100%;height:100%}
+
+  .head{padding-top:18px;min-height:274px}
+  .head h1{font-family:var(--serif);font-weight:400;font-size:52px;line-height:1.08;letter-spacing:-.5px;max-width:460px}
+  .head .by{margin-top:26px;font-weight:600;font-size:16px}
+  .head .lead{margin-top:20px;font-style:italic;font-size:14px;line-height:1.6;color:var(--ink-2);max-width:380px}
+
+  .detail{padding-top:28px;grid-column:3}
+  .stepper .count{white-space:nowrap}
+  @media (max-width:860px){.detail{grid-column:auto}}
+  .actions{display:flex;align-items:center;gap:12px;padding-bottom:30px;border-bottom:1px solid var(--line);max-width:640px}
+  .pill{background:var(--ink);color:#fff;border-radius:999px;padding:12px 20px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:8px;transition:transform .2s}
+  .pill:hover{transform:translateY(-1px)}
+  .pill svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:1.6}
+  .actions .sp{flex:1}
+  .round{width:36px;height:36px;border-radius:50%;background:#f1eee5;display:grid;place-items:center;transition:background .2s}
+  .round:hover{background:#e6e2d6}
+  .round svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .round.saved svg{fill:var(--ink)}
+
+  .info{grid-column:1 / -1;display:grid;grid-template-columns:1.25fr .8fr;gap:90px;padding:46px 0 40px 220px}
+  .info h3{font-size:15px;font-weight:600;margin-bottom:22px}
+  .info p{font-size:13px;line-height:1.75;color:var(--ink-2)}
+  .info p + p{margin-top:18px}
+  .side-block + .side-block{margin-top:34px}
+  .side-block p{font-size:12.5px}
+  .conf{display:flex;align-items:center;gap:12px;margin-top:6px}
+  .conf .bar{flex:1;height:4px;background:#ebe7dc;border-radius:4px;overflow:hidden}
+  .conf .bar i{display:block;height:100%;background:var(--ink);border-radius:4px;transition:width .6s}
+  .conf b{font-size:13px;font-weight:600}
+  .review{display:flex;gap:16px;margin-top:40px}
+  .review .avatar{flex:none;width:34px;height:34px;background:linear-gradient(135deg,#e8c9a8,#a8724a)}
+  .review strong{font-size:14px;font-weight:600;display:block;margin:6px 0 10px}
+  .review em{font-size:13px;line-height:1.6;color:var(--ink-2);display:block;max-width:330px}
+
+  /* ---------- Section shell ---------- */
+  section.block{padding:120px 86px 0 70px}
+  .eyebrow{font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:22px;height:1px;background:currentColor}
+  .sec-title{font-family:var(--serif);font-weight:400;font-size:44px;line-height:1.1;margin-top:18px;max-width:640px}
+  .sec-sub{font-size:14px;line-height:1.7;color:var(--ink-2);max-width:470px;margin-top:16px}
+
+  /* ---------- Heart map (inspo 2) ---------- */
+  .heart{margin-top:48px;position:relative;border-radius:4px;overflow:hidden;background:#e6e6e4}
+  .heart svg{display:block;width:100%;height:auto}
+  .heart .word{position:absolute;right:42px;bottom:34px;font-family:var(--cond);font-weight:700;font-size:min(8.4vw,112px);line-height:.92;color:#5c5d60;text-align:left;letter-spacing:1px;filter:url(#grit)}
+  .heart .word span{color:var(--red)}
+  .heart .legend{position:absolute;left:32px;top:32px;background:rgba(252,251,247,.92);backdrop-filter:blur(6px);border-radius:14px;padding:18px 20px;width:250px;box-shadow:0 10px 30px -12px rgba(0,0,0,.18)}
+  .legend h4{font-size:12px;font-weight:600;letter-spacing:.3px}
+  .legend .big{font-family:var(--serif);font-size:38px;margin:6px 0 2px}
+  .legend small{font-size:11px;color:var(--muted)}
+  .legend ul{list-style:none;margin-top:16px;display:grid;gap:9px;font-size:12px;color:var(--ink-2)}
+  .legend li{display:flex;align-items:center;gap:10px}
+  .legend li i{width:14px;height:8px;border-radius:2px;display:inline-block}
+
+  /* ---------- Fog band (inspo 3) ---------- */
+  .fog{margin-top:48px;position:relative;height:560px;border-radius:4px;overflow:hidden;background:#0b0c10}
+  .fog > svg{position:absolute;inset:0;width:100%;height:100%}
+  .fog .copy{position:absolute;right:7%;bottom:12%;max-width:440px;color:#eef1f2}
+  .fog .copy .eyebrow{color:#a7b0b5}
+  .fog .copy h2{font-family:var(--serif);font-weight:400;font-size:46px;line-height:1.08;margin-top:16px}
+  .fog .copy p{font-size:14px;line-height:1.7;color:#b8c0c4;margin-top:16px;font-style:italic}
+  .fog .stats{display:flex;gap:36px;margin-top:28px}
+  .fog .stats div{font-size:11px;color:#8e989d;letter-spacing:.5px}
+  .fog .stats b{display:block;font-family:var(--serif);font-weight:400;font-size:30px;color:#fff;margin-bottom:4px}
+  .fog .pill{background:#fff;color:var(--ink);margin-top:28px}
+  .fog .pill svg{stroke:var(--ink)}
+
+  /* ---------- Feature cards (inspo 4 + 5) ---------- */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px}
+  .card{background:#fff;border-radius:44px;padding:20px 20px 40px;box-shadow:0 30px 60px -30px rgba(30,30,30,.18),0 2px 6px rgba(0,0,0,.03)}
+  .card .screen{border-radius:30px;overflow:hidden;position:relative;aspect-ratio:1/.82;background:#f7f7f6}
+  .card .screen svg{display:block;width:100%;height:100%}
+  .card h3{font-family:var(--ui);font-weight:600;font-size:30px;letter-spacing:-.6px;margin:30px 22px 0}
+  .card p{font-family:var(--ui);font-size:19px;line-height:1.45;color:#8e8e93;margin:10px 22px 0;max-width:470px;letter-spacing:-.2px}
+  .timeline{position:absolute;left:0;top:0;bottom:0;width:62%;padding:34px 0 0 30px;font-family:var(--ui);pointer-events:none}
+  .timeline .step{display:flex;align-items:center;gap:22px;font-size:clamp(15px,1.7vw,22px);font-weight:500;letter-spacing:-.4px;color:#111}
+  .timeline .dot{flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 6px rgba(42,110,245,.18);display:block}
+  .timeline .dot.hollow{width:46px;height:46px;margin-left:-8px;background:#fff;box-shadow:0 0 0 7px rgba(42,110,245,.18), inset 0 0 0 2px rgba(42,110,245,.25)}
+  .timeline .gap{height:calc((100% - 150px)/2.4);border-left:2px dashed var(--blue);margin-left:14px;opacity:.7}
+
+  .fleet{grid-column:1 / -1}
+  .fleet .screen{aspect-ratio:2.3/1}
+  .fleet-tag{position:absolute;font-family:var(--ui);font-size:10.5px;line-height:1.45;color:#3c5a61;background:rgba(255,255,255,.85);border:1px solid rgba(19,154,166,.45);border-radius:6px;padding:7px 10px;box-shadow:0 6px 18px -8px rgba(19,154,166,.6);letter-spacing:.2px}
+  .fleet-tag b{display:block;color:#0b4f57;font-size:11.5px;letter-spacing:.6px}
+  .fleet-bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:26px;padding:12px 24px;background:rgba(255,255,255,.8);backdrop-filter:blur(6px);font-family:var(--ui);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#6b8b91;border-top:1px solid #d5e5e7}
+  .fleet-bar b{color:#0b4f57;font-weight:600}
+
+  footer{display:flex;justify-content:space-between;align-items:center;padding:110px 86px 50px 70px;font-size:12px;color:var(--muted)}
+  footer .brand{font-family:var(--serif);font-size:26px;color:var(--ink)}
+
+  @media (max-width:1180px){
+    .hero{grid-template-columns:60px 260px 1fr;column-gap:40px;padding:40px 40px 0}
+    .cover{width:260px;height:364px}
+    .info{padding-left:100px;gap:50px}
+    section.block{padding:100px 40px 0}
+  }
+  @media (max-width:860px){
+
+    .app{grid-template-columns:1fr}
+    .rail{display:none}
+    .topbar{padding:20px}
+    .user span{display:none}
+    .hero{grid-template-columns:1fr;padding:30px 20px 0}
+    .hero::before{left:0;right:0;top:420px}
+    .stepper{flex-direction:row;padding:0 0 20px}
+    .cover-wrap{grid-row:auto;justify-self:center}
+    .head{min-height:0;padding-top:40px}
+    .head h1{font-size:38px}
+    .info{grid-template-columns:1fr;padding:36px 0;gap:30px}
+    section.block{padding:80px 20px 0}
+    .cards{grid-template-columns:1fr}
+    .heart .legend{display:none}
+    .fog .copy{left:24px;right:24px}
+    .fog .copy h2{font-size:34px}
+  }
+</style>
+</head>
+<body>
+
+<!-- shared SVG filters -->
+<svg width="0" height="0" style="position:absolute">
+  <filter id="grit"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.25" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+</svg>
+
+<div class="frame">
+<div class="app">
+
+  <!-- Sidebar rail -->
+  <aside class="rail">
+    <svg class="logo" viewBox="0 0 40 40"><path d="M6 24c4-6 9-9 15-9 5 0 9 3 13 7-4 3-8 5-13 5-6 0-11-2-15-3zM6 24c-2-3-2-6 0-9M6 24c-1 3 0 6 2 8M27 19.5h.01M14 21c2 1 2 4 0 5M20 9c-2 2-1 5 1 6M33 12c-1 2-3 3-5 3" stroke-width="1.8"/></svg>
+    <nav>
+      <a href="#top" class="on" title="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></a>
+      <a href="#heart" title="Prediction map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></a>
+      <a href="#navigate" title="Navigation"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M10 2h4M12 2v3"/></svg></a>
+      <a href="#fleet" title="Saved grounds"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></a>
+      <a href="#fog" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5l2 2.3 3-.4.6 3 2.7 1.4-1.3 2.7 1.3 2.7-2.7 1.4-.6 3-3-.4-2 2.3-2-2.3-3 .4-.6-3L3.7 15l1.3-2.7L3.7 9.6 6.4 8.2l.6-3 3 .4z"/></svg></a>
+    </nav>
+    <button class="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h14"/></svg></button>
+  </aside>
+
+  <main id="top">
+    <header class="topbar">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f2228" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input placeholder="Search species, fishing ground, port, coordinates ..." />
+      </label>
+      <div class="user"><div class="avatar">ML</div><span>Capt. Mara Lind</span></div>
+      <button class="bell" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></button>
+    </header>
+
+    <!-- ===== HERO: forecast "edition" ===== -->
+    <section class="hero">
+      <div class="stepper">
+        <button id="prev" aria-label="Previous forecast"><svg viewBox="0 0 14 14"><path d="M7 12V2M3 6l4-4 4 4"/></svg></button>
+        <button id="next" class="ring" aria-label="Next forecast"><svg viewBox="0 0 14 14"><path d="M7 2v10M3 8l4 4 4-4"/></svg></button>
+        <span class="count" id="count">01 / 03</span>
+      </div>
+
+      <div class="cover-wrap"><div class="cover" id="cover"></div></div>
+
+      <div class="head">
+        <h1 id="title">Bluefin Tuna: North Shelf Run</h1>
+        <div class="by" id="sector">Sector 7 · Grid K-12</div>
+        <p class="lead" id="lead">Warm water is folding over the shelf edge. Bait is stacking at 40 metres and the bluefin are following it in.</p>
+      </div>
+
+      <div class="detail">
+        <div class="actions">
+          <a class="pill" href="#navigate">Start navigating <svg viewBox="0 0 12 12"><path d="M3 9l6-6M4 3h5v5"/></svg></a>
+          <span class="sp"></span>
+          <button class="round" id="save" aria-label="Save ground"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg></button>
+          <button class="round" aria-label="Share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="17" cy="6" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="M8.2 10.9l6.6-3.6M8.2 13.1l6.6 3.6"/></svg></button>
+          <button class="round" aria-label="Download offline chart"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button>
+        </div>
+      </div>
+
+      <div class="info">
+        <div>
+          <h3>Forecast</h3>
+          <p id="d1"></p>
+          <p id="d2"></p>
+          <div class="review">
+            <div class="avatar" id="rv-init">IM</div>
+            <div><strong id="rv-name">Ilse Marren</strong><em id="rv-text"></em></div>
+          </div>
+        </div>
+        <div>
+          <div class="side-block"><h3>Model confidence</h3><div class="conf"><div class="bar"><i id="conf-bar" style="width:87%"></i></div><b id="conf">87%</b></div></div>
+          <div class="side-block"><h3>Best window</h3><p id="window"></p></div>
+          <div class="side-block"><h3>Conditions</h3><p id="cond"></p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== HEART MAP ===== -->
+    <section class="block" id="heart">
+      <div class="eyebrow">Prediction map</div>
+      <h2 class="sec-title">Where the fish will be, before they get there.</h2>
+      <p class="sec-sub">Sea-surface temperature, chlorophyll fronts and 14 years of landings feed one map. Red is where the model expects fish in the next 72 hours. The red lines are the routes boats take to get there.</p>
+      <div class="heart">
+        <svg id="heartSvg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="legend">
+          <h4>Hotspot · North Shelf</h4>
+          <div class="big">87%</div>
+          <small>chance of a bluefin run · next 72 h</small>
+          <ul>
+            <li><i style="background:var(--red)"></i>Predicted aggregation</li>
+            <li><i style="background:linear-gradient(90deg,var(--red),transparent);height:2px"></i>Optimal routes from port</li>
+            <li><i style="background:#d6d6d4"></i>Land &amp; harbours</li>
+          </ul>
+        </div>
+        <div class="word">HEART<br/><span>OF</span> THE<br/>SHELF</div>
+      </div>
+    </section>
+
+    <!-- ===== FOG BAND ===== -->
+    <section class="block" id="fog">
+      <div class="eyebrow">All-weather</div>
+      <h2 class="sec-title">Built for the days you can't see the bow.</h2>
+      <div class="fog">
+        <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b5d66"/><stop offset=".55" stop-color="#2c3b43"/><stop offset="1" stop-color="#18232a"/></linearGradient>
+            <linearGradient id="sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16171c"/><stop offset="1" stop-color="#060609"/></linearGradient>
+            <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e6" stop-opacity=".98"/><stop offset=".22" stop-color="#c9cfd3" stop-opacity=".75"/><stop offset=".5" stop-color="#9aa3a9" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            <filter id="foam" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035 .12" numOctaves="4" seed="3"/><feDisplacementMap in="SourceGraphic" scale="26"/><feGaussianBlur stdDeviation=".6"/></filter>
+            <filter id="spray"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.4 1.3" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+            <filter id="soft"><feGaussianBlur stdDeviation="22"/></filter>
+          </defs>
+          <rect width="1200" height="560" fill="url(#sea)"/>
+          <path d="M600 80 C560 160 520 210 505 300 C490 390 430 440 360 500 C320 535 280 560 250 600 L1300 600 L1300 60 Z" fill="url(#sand)"/>
+          <g filter="url(#foam)" fill="none" stroke-linecap="round">
+            <path d="M598 90 C556 170 520 220 504 300 C488 390 428 442 358 502 C318 537 286 560 250 600" stroke="#f4f7f8" stroke-width="16" opacity=".95"/>
+            <path d="M585 100 C540 180 500 230 486 305 C470 395 410 445 340 505 C300 540 268 562 232 600" stroke="#e6ecee" stroke-width="22" opacity=".4"/>
+            <path d="M570 115 C525 190 486 240 470 312 C452 400 392 452 322 512 C282 545 250 566 214 600" stroke="#cfd9dc" stroke-width="10" opacity=".25"/>
+          </g>
+          <rect width="1200" height="560" fill="url(#mist)"/>
+          <ellipse cx="760" cy="40" rx="700" ry="140" fill="#e9ecee" opacity=".7" filter="url(#soft)"/>
+        </svg>
+        <div class="copy">
+          <div class="eyebrow">Fog mode</div>
+          <h2>Read the water before it reads you.</h2>
+          <p>Radar, AIS and sonar are layered onto one calm chart. When visibility drops under 200 m, Shoal switches to high-contrast guidance and speaks every turn out loud.</p>
+          <div class="stats">
+            <div><b>0.4 m</b>positional accuracy</div>
+            <div><b>6 h</b>swell forecast lead</div>
+            <div><b>24/7</b>offline charts</div>
+          </div>
+          <a class="pill" href="#navigate">Explore fog mode <svg viewBox="0 0 12 12"><path d="M3 9l6-6M4 3h5v5"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FEATURE CARDS ===== -->
+    <section class="block" id="navigate">
+      <div class="eyebrow">On the water</div>
+      <h2 class="sec-title">From forecast to fishing ground, turn by turn.</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="screen">
+            <svg viewBox="0 0 600 490" id="navSvg"></svg>
+            <div class="timeline">
+              <div class="step"><span class="dot"></span>Ground K-12</div>
+              <div class="gap"></div>
+              <div class="step"><span class="dot hollow"></span>Bear starboard<br/>in 1.8 nm</div>
+              <div class="gap"></div>
+              <div class="step"><span class="dot"></span>11.4 knots</div>
+            </div>
+          </div>
+          <h3>Smart Navigation</h3>
+          <p>Routes that account for current, swell and fuel. Each one ends on the fish.</p>
+        </article>
+
+        <article class="card">
+          <div class="screen" style="background:#f6f8f8">
+            <svg viewBox="0 0 600 490" id="predSvg"></svg>
+          </div>
+          <h3>Catch Prediction</h3>
+          <p>A species forecast for every hour, with a confidence score you can check against your own logbook.</p>
+        </article>
+
+        <article class="card fleet" id="fleet">
+          <div class="screen" style="background:#e7f1f2">
+            <svg viewBox="0 0 1200 520" id="fleetSvg" preserveAspectRatio="xMidYMid slice"></svg>
+            <div class="fleet-tag" style="left:11%;top:22%"><b>FV HELIOS</b>ETA 05:12 · K-12<br/>HOLD 38%</div>
+            <div class="fleet-tag" style="left:48%;top:12%"><b>FV ODYSSEY</b>ON GROUND · L-09<br/>LANDED 2.4 t</div>
+            <div class="fleet-tag" style="left:30%;top:58%"><b>FV NORTHWIND</b>ETA 06:40 · K-14<br/>HOLD 12%</div>
+            <div class="fleet-tag" style="left:72%;top:44%"><b>PORT HAVSUND</b>4 BOATS INBOUND<br/>BERTH 3 OPEN</div>
+            <div class="fleet-bar"><span>Fleet status</span><span><b>4</b> active</span><span><b>2</b> on ground</span><span><b>6.8 t</b> landed today</span><span style="margin-left:auto">Live · AIS</span></div>
+          </div>
+          <h3>Fleet Status</h3>
+          <p>Every boat in your fleet on one chart. See who's on the fish, who's inbound and how full each hold is.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <span class="brand">Shoal</span>
+      <span>Fish prediction &amp; ocean navigation · © 2026</span>
+    </footer>
+  </main>
+</div>
+</div>
+
+<script>
+/* ---------- seeded random ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+/* ---------- Forecast data (hero) ---------- */
+const forecasts=[
+  {title:"Bluefin Tuna: North Shelf Run",sector:"Sector 7 · Grid K-12",cover:["BLUEFIN","RUN"],num:"07",
+   tint:["#0e2e2c","#061614","#8fe6e4"],
+   lead:"Warm water is folding over the shelf edge. Bait is stacking at 40 metres and the bluefin are following it in.",
+   d1:"An 18.6 °C eddy has broken off the slope current and is sitting over the shelf edge. Mackerel are already holding at the thermocline, and the model ranks K-12 as the strongest bluefin aggregation of the week.",
+   d2:"The best bite is the dawn tide change. Arrive by 04:40 and work the downstream side of the front. Expect the fish to move 3 nm north-east by the following night.",
+   rv:["IM","Ilse Marren","It called the eddy two days before we saw it on the sounder. We filled the hold on one tide."],
+   conf:87,window:"04:40 – 07:15 local<br/>Tide change 05:52 · Moon 64%",cond:"SST 18.6 °C · Chlorophyll front 2.1 mg/m³<br/>Depth 40–65 m · Swell 1.2 m NW"},
+  {title:"Atlantic Cod: Havsund Bank",sector:"Sector 3 · Grid F-04",cover:["COD","BANK"],num:"03",
+   tint:["#1c2a3a","#0a1119","#a9c8ff"],
+   lead:"Cold bottom water and a spawning push. The bank is waking up early this year.",
+   d1:"Bottom temperature on Havsund Bank fell to 4.1 °C overnight. That matches the conditions of the last three early spawning runs, and the gravel ridge on the north side is where the model puts the densest marks.",
+   d2:"Drift the ridge from east to west on the ebb. Bycatch risk is low, but the protected box at F-05 sits 0.6 nm south, so Shoal will warn you before you cross it.",
+   rv:["TB","Tomas Berg","The bycatch warnings alone pay for it. Clean hauls, no surprises from the inspector."],
+   conf:74,window:"11:20 – 15:00 local<br/>Ebb tide · Wind easing to 12 kn",cond:"Bottom 4.1 °C · Salinity 34.9 PSU<br/>Depth 90–120 m · Swell 2.0 m W"},
+  {title:"Mackerel: Inner Sound Shoals",sector:"Sector 11 · Grid C-18",cover:["MACKEREL","SHOALS"],num:"11",
+   tint:["#2b2416","#120e07","#ffd68a"],
+   lead:"A plankton bloom close to shore. Short steam, big shoals, and calm water for the small boats.",
+   d1:"Satellite chlorophyll doubled in the Inner Sound over 48 hours. Mackerel shoals usually turn up about a day after a bloom like this, and they stay inside the 30 m line while the bait lasts.",
+   d2:"This one suits small boats: the steam is short and the water stays calm in the lee of the islands. Watch for the gannets working, then follow the marks.",
+   rv:["AN","Aoife Nolan","I take my day boat out on these. Short trip, full boxes, home before lunch."],
+   conf:81,window:"06:00 – 10:30 local<br/>Slack water 08:14",cond:"SST 13.2 °C · Chlorophyll 4.6 mg/m³<br/>Depth 12–30 m · Swell 0.4 m S"}
+];
+
+function coverSVG(f){
+  const r=rng(f.num*31);
+  let fish="";
+  for(let i=0;i<38;i++){
+    const x=40+r()*220,y=150+r()*170,s=.5+r()*.9,a=-15+r()*30;
+    fish+=`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})" opacity="${.35+r()*.6}"><path d="M-10 0C-4-5 6-5 10 0 6 5-4 5-10 0Z M-10 0l-6-5v10z" fill="${f.tint[2]}"/></g>`;
+  }
+  return `<svg viewBox="0 0 300 420" xmlns="${NS}">
+  <defs>
+    <radialGradient id="cg${f.num}" cx=".5" cy=".55" r=".75"><stop offset="0" stop-color="${f.tint[0]}"/><stop offset="1" stop-color="${f.tint[1]}"/></radialGradient>
+    <filter id="glow${f.num}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="300" height="420" fill="url(#cg${f.num})"/>
+  <g fill="none" stroke="${f.tint[2]}" opacity=".22">${[40,70,100,130,160].map(rad=>`<circle cx="150" cy="240" r="${rad}"/>`).join("")}</g>
+  <path d="M150 240 L150 80 A160 160 0 0 1 285 160 Z" fill="${f.tint[2]}" opacity=".08"/>
+  <g filter="url(#glow${f.num})">${fish}</g>
+  <path d="M0 360 C60 340 90 372 150 356 S250 340 300 352 V420 H0Z" fill="#000" opacity=".45"/>
+  <text x="150" y="74" text-anchor="middle" font-family="Marcellus,serif" font-size="${f.cover[0].length>7?34:46}" fill="${f.tint[2]}" filter="url(#glow${f.num})" letter-spacing="2">${f.cover[0]}</text>
+  <text x="150" y="104" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="10" fill="#fff" letter-spacing="3">A 72-HOUR FORECAST</text>
+  <text x="150" y="128" text-anchor="middle" font-family="Marcellus,serif" font-size="20" fill="#fff" letter-spacing="4">${f.cover[1]}</text>
+  <text x="150" y="384" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="17" fill="#fff" letter-spacing="2">SHOAL</text>
+  <g transform="translate(150 404)"><path d="M-14 0 0-9 14 0 0 9Z" fill="#fff"/><text y="3.5" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="9" fill="#111">${f.num}</text></g>
+</svg>`;
+}
+
+let idx=0;
+const $=id=>document.getElementById(id);
+function render(first){
+  const f=forecasts[idx],cover=$("cover");
+  const apply=()=>{
+    cover.innerHTML=coverSVG(f);
+    $("title").textContent=f.title;$("sector").textContent=f.sector;$("lead").textContent=f.lead;
+    $("d1").textContent=f.d1;$("d2").textContent=f.d2;
+    $("rv-init").textContent=f.rv[0];$("rv-name").textContent=f.rv[1];$("rv-text").textContent=f.rv[2];
+    $("conf").textContent=f.conf+"%";$("conf-bar").style.width=f.conf+"%";
+    $("window").innerHTML=f.window;$("cond").innerHTML=f.cond;
+    $("count").textContent=`0${idx+1} / 0${forecasts.length}`;
+    cover.classList.remove("swap");
+  };
+  if(first){apply();return}
+  cover.classList.add("swap");setTimeout(apply,280);
+}
+$("next").onclick=()=>{idx=(idx+1)%forecasts.length;render()};
+$("prev").onclick=()=>{idx=(idx-1+forecasts.length)%forecasts.length;render()};
+$("save").onclick=e=>e.currentTarget.classList.toggle("saved");
+render(true);
+
+/* ---------- Street-grid texture helper ---------- */
+function gridTexture(g,r,x0,y0,w,h,opts){
+  const {cell=28,jitter=.35,stroke="#fff",sw=1.3,blocks=7,op=1}=opts;
+  for(let b=0;b<blocks*blocks;b++){
+    const bx=x0+(b%blocks)*(w/blocks),by=y0+Math.floor(b/blocks)*(h/blocks);
+    const rot=(r()-.5)*40, cs=cell*(.7+r()*.7);
+    const grp=el("g",{transform:`rotate(${rot} ${bx+w/blocks/2} ${by+h/blocks/2})`,stroke,"stroke-width":sw,opacity:op},g);
+    let d="";
+    for(let x=bx-cs;x<bx+w/blocks+cs;x+=cs*(1-jitter/2+r()*jitter)) d+=`M${x.toFixed(1)} ${by-cs}V${by+h/blocks+cs}`;
+    for(let y=by-cs;y<by+h/blocks+cs;y+=cs*.62*(1-jitter/2+r()*jitter)) d+=`M${bx-cs} ${y.toFixed(1)}H${bx+w/blocks+cs}`;
+    el("path",{d},grp);
+  }
+}
+
+/* ---------- HEART MAP (inspo 2) ---------- */
+(function(){
+  const svg=$("heartSvg"),r=rng(42),W=1200,H=760;
+  const defs=el("defs",{},svg);
+  // coastline: land on right
+  const coast="M760 0 C720 90 790 160 740 240 C700 300 760 360 720 430 C690 490 760 560 730 640 C715 690 760 730 750 760 L1200 760 L1200 0Z";
+  const island="M120 80 C170 50 250 70 260 120 C270 170 200 200 150 185 C100 170 80 110 120 80Z";
+  el("clipPath",{id:"landClip"},defs).appendChild(el("path",{d:coast+island}));
+  el("rect",{width:W,height:H,fill:"#ececea"},svg);
+  // bathymetry contours on sea
+  const sea=el("g",{fill:"none",stroke:"#fff","stroke-width":1.2,opacity:.9},svg);
+  for(let i=1;i<26;i++){
+    const o=i*30;
+    el("path",{d:`M${760-o} 0 C${720-o} 90 ${790-o*1.05} 160 ${740-o} 240 C${700-o} 300 ${760-o*1.1} 360 ${720-o} 430 C${690-o} 490 ${760-o*.95} 560 ${730-o} 640 C${715-o} 690 ${760-o} 730 ${750-o} 760`,opacity:(.25+r()*.6).toFixed(2),"stroke-width":(r()*1.6+.4).toFixed(1)},sea);
+  }
+  // land
+  const land=el("g",{"clip-path":"url(#landClip)"},svg);
+  el("rect",{width:W,height:H,fill:"#d9d9d7"},land);
+  gridTexture(land,r,700,0,500,760,{cell:22,blocks:6,sw:1.4});
+  gridTexture(land,r,60,40,240,180,{cell:18,blocks:3,sw:1.2});
+  el("path",{d:coast,fill:"none",stroke:"#f6f6f5","stroke-width":5},svg);
+
+  // hotspot heart
+  const heart="M520 250 C470 200 400 190 360 230 C300 220 250 270 268 340 C250 410 300 470 350 520 C390 565 430 610 470 640 C500 600 540 560 570 520 C610 470 640 420 630 350 C640 300 600 250 560 245 C545 230 530 240 520 250Z";
+  el("clipPath",{id:"heartClip"},defs).appendChild(el("path",{d:heart}));
+  const veins=el("g",{fill:"none",stroke:"#c3182c","stroke-linecap":"square","stroke-linejoin":"miter"},svg);
+  // veins: staircase branches toward ports
+  function vein(x,y,ang,len,w,depth){
+    if(depth<=0||w<.35)return;
+    let d=`M${x.toFixed(1)} ${y.toFixed(1)}`;
+    let steps=3+Math.floor(r()*4);
+    for(let s=0;s<steps;s++){
+      const seg=len*(.4+r()*.8),a=ang+(s%2?1:-1)*(.35+r()*.5);
+      x+=Math.cos(a)*seg;y+=Math.sin(a)*seg;d+=`L${x.toFixed(1)} ${y.toFixed(1)}`;
+      if(r()<.3) vein(x,y,ang+(r()-.5)*1.6,len*.6,w*.55,depth-1);
+    }
+    el("path",{d,"stroke-width":w.toFixed(2)},veins);
+    vein(x,y,ang+(r()-.5)*.8,len*.75,w*.7,depth-1);
+  }
+  [[600,300,-0.5],[620,420,-0.15],[560,540,0.35],[420,240,-1.9],[340,240,-2.4],[300,450,2.9],[470,620,1.5]].forEach(([x,y,a])=>vein(x,y,a,30,3.6,3));
+  // ports
+  [[742,240],[724,430],[732,640],[180,120]].forEach(([x,y])=>{el("circle",{cx:x,cy:y,r:6,fill:"#fff",stroke:"#c3182c","stroke-width":2.5},svg)});
+  // heart fill + cell grid
+  el("path",{d:heart,fill:"#c3182c"},svg);
+  const cells=el("g",{"clip-path":"url(#heartClip)"},svg);
+  gridTexture(cells,r,250,190,400,460,{cell:24,blocks:5,sw:1.6,stroke:"#f3d6d9"});
+  // irregular "channels" inside, like the inner river
+  el("path",{d:"M300 470 C360 440 420 470 470 445 C520 420 560 450 600 430",fill:"none",stroke:"#ececea","stroke-width":9,"clip-path":"url(#heartClip)"},svg);
+  el("path",{d:"M400 240 C420 300 470 330 520 250",fill:"none",stroke:"#ececea","stroke-width":5,"clip-path":"url(#heartClip)"},svg);
+})();
+
+/* ---------- NAV CARD (inspo 4) ---------- */
+(function(){
+  const svg=$("navSvg"),r=rng(7);
+  const defs=el("defs",{},svg);
+  defs.innerHTML=`<filter id="routeGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>`;
+  el("rect",{width:600,height:490,fill:"#f6f6f5"},svg);
+  const g=el("g",{stroke:"#fff","stroke-width":9},svg);
+  [150,265,300,350,410,470,540].forEach(x=>el("line",{x1:x,y1:0,x2:x,y2:490},g));
+  [80,220,380].forEach(y=>el("line",{x1:0,y1:y,x2:600,y2:y},g));
+  el("path",{d:"M0 420 L600 360",stroke:"#fff","stroke-width":12},svg);
+  const lbl=el("g",{"font-family":"Inter","font-size":9,fill:"#b9b9b9"},svg);
+  [["Buoy 39",210,74],["Buoy 39",350,74],["Shelf Ln",300,214],["Ridge",470,214]].forEach(([t,x,y])=>el("text",{x,y},lbl).textContent=t);
+  [["Lane A",160,160],["Lane B",275,170],["Ridge Pass",360,150],["Lane C",420,300],["Sound Rd",480,170]].forEach(([t,x,y])=>{const e=el("text",{x,y,transform:`rotate(90 ${x} ${y})`},lbl);e.textContent=t});
+  // past route (light)
+  el("path",{d:"M196 490 L196 360 Q196 315 236 290",fill:"none",stroke:"#bcd3fb","stroke-width":22,"stroke-linecap":"butt"},svg);
+  // glow + route
+  el("path",{d:"M236 290 L600 0",fill:"none",stroke:"#2a6ef5","stroke-width":34,opacity:.55,filter:"url(#routeGlow)"},svg);
+  el("path",{d:"M236 290 L600 0",fill:"none",stroke:"#2a6ef5","stroke-width":22,"stroke-linecap":"round"},svg);
+  // arrow
+  el("path",{d:"M215 300 L290 260 L262 330 L252 300 Z",fill:"#2a6ef5",stroke:"#fff","stroke-width":5,"stroke-linejoin":"round",transform:"rotate(-6 250 295)"},svg);
+})();
+
+/* ---------- PREDICTION CARD ---------- */
+(function(){
+  const svg=$("predSvg");
+  const defs=el("defs",{},svg);
+  defs.innerHTML=`<linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3182c" stop-opacity=".22"/><stop offset="1" stop-color="#c3182c" stop-opacity="0"/></linearGradient>`;
+  const hours=24,data=[];
+  for(let i=0;i<=hours;i++){const t=i/hours;data.push(.25+.6*Math.exp(-Math.pow((t-.3)/.12,2))+.35*Math.exp(-Math.pow((t-.78)/.1,2))+.04*Math.sin(i*1.7))}
+  const X=i=>50+i*(500/hours),Y=v=>400-v*300;
+  const g=el("g",{stroke:"#ebeceb"},svg);
+  [100,175,250,325,400].forEach(y=>el("line",{x1:50,x2:550,y1:y,y2:y},g));
+  let d=data.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+  el("path",{d:d+`L550 400 L50 400Z`,fill:"url(#area)"},svg);
+  el("path",{d,fill:"none",stroke:"#c3182c","stroke-width":3,"stroke-linejoin":"round"},svg);
+  const peak=7;
+  el("line",{x1:X(peak),x2:X(peak),y1:Y(data[peak]),y2:400,stroke:"#1f2228","stroke-dasharray":"3 4"},svg);
+  el("circle",{cx:X(peak),cy:Y(data[peak]),r:9,fill:"#fff",stroke:"#c3182c","stroke-width":3},svg);
+  const t=el("g",{"font-family":"Inter"},svg);
+  el("text",{x:50,y:56,"font-size":24,"font-weight":600,fill:"#111","letter-spacing":"-.5"},t).textContent="Bluefin · K-12";
+  el("text",{x:50,y:80,"font-size":14,fill:"#8e8e93"},t).textContent="Catch probability, next 24 h";
+  el("rect",{x:X(peak)+16,y:Y(data[peak])-20,rx:10,width:96,height:40,fill:"#1f2228"},t);
+  el("text",{x:X(peak)+64,y:Y(data[peak])+6,"text-anchor":"middle","font-size":16,"font-weight":600,fill:"#fff"},t).textContent=Math.round(data[peak]*100)+"%";
+  ["00","06","12","18","24"].forEach((h,i)=>el("text",{x:50+i*125,y:430,"font-size":12,fill:"#a5a5a8","text-anchor":"middle"},t).textContent=h+":00");
+})();
+
+/* ---------- FLEET CARD (inspo 5, light) ---------- */
+(function(){
+  const svg=$("fleetSvg"),r=rng(99);
+  const defs=el("defs",{},svg);
+  defs.innerHTML=`<filter id="tealGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>`;
+  el("rect",{width:1200,height:520,fill:"#e7f1f2"},svg);
+  // land masses
+  const landG=el("g",{fill:"#d3dfe0",stroke:"#c3d3d5","stroke-width":1.5},svg);
+  el("path",{d:"M0 0 H260 C230 60 280 120 220 170 C170 210 120 260 60 250 C30 245 10 270 0 280Z"},landG);
+  el("path",{d:"M1200 120 C1120 140 1060 200 1040 260 C1020 330 940 360 930 430 C925 470 960 500 980 520 H1200Z"},landG);
+  el("path",{d:"M560 520 C600 470 680 480 700 520Z"},landG);
+  // depth contours
+  const c=el("g",{fill:"none",stroke:"#fff","stroke-width":1},svg);
+  for(let i=0;i<14;i++) el("path",{d:`M${-20} ${290+i*22} C300 ${240+i*20} 600 ${330+i*14} 1000 ${200+i*26}`,opacity:.7},c);
+  // routes
+  const routes=[
+    "M150 470 C300 380 380 260 520 200 S800 120 1100 90",
+    "M40 330 C260 300 500 330 700 240 S980 220 1050 280",
+    "M620 0 C640 120 600 220 560 300 S480 420 420 520",
+    "M1100 90 C1000 200 900 230 860 330 S900 460 960 500",
+    "M260 0 C330 90 420 140 560 150 S820 100 960 20"
+  ];
+  routes.forEach((d,i)=>{
+    el("path",{d,fill:"none",stroke:"#2fc4cf","stroke-width":5,opacity:.35,filter:"url(#tealGlow)"},svg);
+    const p=el("path",{d,id:"rt"+i,fill:"none",stroke:"#139aa6","stroke-width":1.6,"stroke-dasharray":i%2?"6 6":"none"},svg);
+    const dot=el("circle",{r:5,fill:"#139aa6",stroke:"#fff","stroke-width":2},svg);
+    const am=el("animateMotion",{dur:(14+i*3)+"s",repeatCount:"indefinite",begin:(-i*2)+"s"},dot);
+    el("mpath",{href:"#rt"+i},am);
+  });
+  // grid squares (fishing rectangles)
+  const sq=el("g",{fill:"none",stroke:"#139aa6","stroke-width":1,opacity:.5},svg);
+  [[480,170],[520,170],[480,210]].forEach(([x,y])=>el("rect",{x,y,width:40,height:40},sq));
+  el("rect",{x:520,y:210,width:40,height:40,fill:"#c3182c","fill-opacity":.18,stroke:"#c3182c"},svg);
+})();
+</script>
+</body>
+</html>
