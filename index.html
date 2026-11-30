@@ -194,9 +194,91 @@
     .fog .copy{left:24px;right:24px}
     .fog .copy h2{font-size:34px}
   }
+
+  /* ---------- Intro / loading screen ---------- */
+  body.loading{overflow:hidden}
+  .intro{position:fixed;inset:0;z-index:100;background:var(--cream);display:grid;place-items:center;overflow:hidden;
+    transition:clip-path 1.1s cubic-bezier(.77,0,.18,1);clip-path:inset(0 0 0 0)}
+  .intro.out{clip-path:inset(0 0 100% 0)}
+  .intro.gone{display:none}
+  .intro .sonar{position:absolute;left:50%;top:50%;width:0;height:0}
+  .intro .sonar i{position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;border:1px solid rgba(31,34,40,.14);transform:scale(0);opacity:0;animation:ping 3.2s cubic-bezier(.2,.6,.3,1) infinite}
+  .intro .sonar i:nth-child(2){animation-delay:.8s}
+  .intro .sonar i:nth-child(3){animation-delay:1.6s}
+  .intro .sonar i:nth-child(4){animation-delay:2.4s}
+  @keyframes ping{0%{transform:scale(.05);opacity:0}15%{opacity:1}100%{transform:scale(1.4);opacity:0}}
+  .intro .sweep{position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;
+    background:conic-gradient(from 0deg,rgba(195,24,44,.10),rgba(195,24,44,0) 18%,transparent 100%);animation:spin 3.6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .intro .blip{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 5px rgba(195,24,44,.15);opacity:0;animation:blip 1.6s ease-out forwards}
+  @keyframes blip{0%{opacity:0;transform:scale(.2)}30%{opacity:1;transform:scale(1.2)}100%{opacity:.85;transform:scale(1)}}
+
+  .intro .core{position:relative;text-align:center}
+  .intro .mark{width:58px;height:58px;margin:0 auto 26px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .intro .mark path{stroke-dasharray:160;stroke-dashoffset:160;animation:draw 1.4s .15s cubic-bezier(.6,0,.2,1) forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .intro h1{font-family:var(--serif);font-weight:400;font-size:clamp(64px,11vw,150px);letter-spacing:-1px;line-height:.9;display:flex;justify-content:center;overflow:hidden;padding-bottom:6px}
+  .intro h1 span{display:inline-block;transform:translateY(105%);animation:rise .9s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes rise{to{transform:none}}
+  .intro .tag{margin-top:18px;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--muted);font-weight:600;opacity:0;animation:fade .8s .9s forwards}
+  @keyframes fade{to{opacity:1}}
+  .intro .wave{display:block;width:min(520px,80vw);height:40px;margin:30px auto 0;overflow:visible}
+  .intro .wave path{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:700;stroke-dashoffset:700;animation:draw 2.2s .5s cubic-bezier(.6,0,.2,1) forwards}
+  .intro .wave path.foam{stroke:#c9c4b6;stroke-width:5;opacity:.6;animation-delay:.65s}
+
+  .intro .status{position:absolute;left:44px;right:44px;bottom:40px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;font-size:12px;color:var(--ink-2)}
+  .intro .lines{list-style:none;display:grid;gap:7px;min-height:72px;align-content:end}
+  .intro .lines li{display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(6px);transition:.4s}
+  .intro .lines li.on{opacity:1;transform:none}
+  .intro .lines li::before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid var(--ink)}
+  .intro .lines li.done::before{background:var(--ink)}
+  .intro .pct{font-family:var(--serif);font-size:64px;line-height:.8;color:var(--ink);font-variant-numeric:tabular-nums}
+  .intro .pct small{font-size:22px;color:var(--muted);margin-left:4px}
+  .intro .bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--ink)}
+  .intro .coords{position:absolute;top:34px;left:44px;right:44px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+  .intro .skip{color:var(--ink);font-weight:600;letter-spacing:2px;text-transform:uppercase;font-size:11px}
+  .intro .skip:hover{color:var(--red)}
+
+  /* page entrance after intro */
+  .app .hero > *, .app .topbar{transition:opacity .9s, transform 1.1s cubic-bezier(.2,.8,.2,1)}
+  body.loading .app .hero > *, body.loading .app .topbar{opacity:0;transform:translateY(40px)}
+  .app .hero > :nth-child(2){transition-delay:.12s}
+  .app .hero > :nth-child(3){transition-delay:.22s}
+  .app .hero > :nth-child(4){transition-delay:.32s}
+  .app .hero > :nth-child(5){transition-delay:.42s}
+
+  @media (prefers-reduced-motion:reduce){
+    .intro, .intro *{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.2s!important}
+  }
+  @media (max-width:860px){
+    .intro .status{left:20px;right:20px;bottom:24px}
+    .intro .coords{left:20px;right:20px;top:20px}
+    .intro .pct{font-size:44px}
+  }
 </style>
 </head>
-<body>
+<body class="loading">
+
+<!-- ===== Intro / loading screen ===== -->
+<div class="intro" id="intro" role="status" aria-label="Loading Shoal">
+  <div class="sweep"></div>
+  <div class="sonar"><i></i><i></i><i></i><i></i></div>
+  <div class="coords"><span id="coord">58.97° N · 05.73° E</span><button class="skip" id="skip">Skip intro</button></div>
+  <div class="core">
+    <svg class="mark" viewBox="0 0 40 40"><path d="M6 24c4-6 9-9 15-9 5 0 9 3 13 7-4 3-8 5-13 5-6 0-11-2-15-3zM6 24c-2-3-2-6 0-9M6 24c-1 3 0 6 2 8M14 21c2 1 2 4 0 5M20 9c-2 2-1 5 1 6M33 12c-1 2-3 3-5 3"/></svg>
+    <h1 id="introWord"></h1>
+    <div class="tag">Fish prediction &amp; ocean navigation</div>
+    <svg class="wave" viewBox="0 0 520 40" preserveAspectRatio="none">
+      <path class="foam" d="M0 22 C40 8 70 34 110 22 S180 6 220 20 S300 36 340 20 S420 6 460 22 S510 30 520 18"/>
+      <path d="M0 22 C40 8 70 34 110 22 S180 6 220 20 S300 36 340 20 S420 6 460 22 S510 30 520 18"/>
+    </svg>
+  </div>
+  <div class="status">
+    <ul class="lines" id="introLines"></ul>
+    <div class="pct"><span id="pct">0</span><small>%</small></div>
+  </div>
+  <div class="bar" id="introBar"></div>
+</div>
 
 <!-- shared SVG filters -->
 <svg width="0" height="0" style="position:absolute">
@@ -460,6 +542,49 @@ $("next").onclick=()=>{idx=(idx+1)%forecasts.length;render()};
 $("prev").onclick=()=>{idx=(idx-1+forecasts.length)%forecasts.length;render()};
 $("save").onclick=e=>e.currentTarget.classList.toggle("saved");
 render(true);
+
+/* ---------- Intro / loading screen ---------- */
+(function(){
+  const intro=$("intro"),pctEl=$("pct"),bar=$("introBar"),lines=$("introLines"),coord=$("coord");
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // letters rise in one by one
+  $("introWord").innerHTML=[..."Shoal"].map((c,i)=>`<span style="animation-delay:${.35+i*.07}s">${c}</span>`).join("");
+  // radar blips appear around the logo
+  const br=rng(5);
+  for(let i=0;i<7;i++){
+    const a=br()*Math.PI*2,d=170+br()*260,b=document.createElement("span");
+    b.className="blip";b.style.left=`calc(50% + ${Math.cos(a)*d}px)`;b.style.top=`calc(50% + ${Math.sin(a)*d*.7}px)`;
+    b.style.animationDelay=(.6+i*.28)+"s";intro.appendChild(b);
+  }
+  const steps=["Reading sea-surface temperature","Mapping chlorophyll fronts","Predicting fish aggregations","Plotting routes from port"];
+  const items=steps.map(s=>{const li=document.createElement("li");li.textContent=s;lines.appendChild(li);return li});
+  const duration=reduced?300:2900,start=performance.now();
+  let finished=false,fontsReady=false;
+  document.fonts&&document.fonts.ready.then(()=>fontsReady=true);
+  setTimeout(()=>fontsReady=true,4000); // never wait on fonts forever
+  function tick(now){
+    if(finished)return;
+    let t=Math.min((now-start)/duration,1);
+    if(!fontsReady)t=Math.min(t,.92);
+    const e=1-Math.pow(1-t,3),p=Math.round(e*100);
+    pctEl.textContent=p;bar.style.width=p+"%";
+    coord.textContent=`${(58.97+e*.41).toFixed(2)}° N · ${(5.73-e*.88).toFixed(2).padStart(5,"0")}° E`;
+    items.forEach((li,i)=>{const at=i/steps.length;li.classList.toggle("on",e>at);li.classList.toggle("done",e>at+1/steps.length)});
+    if(t>=1)return finish();
+    requestAnimationFrame(tick);
+  }
+  function finish(){
+    if(finished)return;finished=true;
+    pctEl.textContent="100";bar.style.width="100%";items.forEach(li=>li.classList.add("on","done"));
+    setTimeout(()=>{
+      intro.classList.add("out");
+      setTimeout(()=>document.body.classList.remove("loading"),350);
+      intro.addEventListener("transitionend",()=>intro.classList.add("gone"),{once:true});
+    },reduced?0:350);
+  }
+  $("skip").onclick=finish;
+  requestAnimationFrame(tick);
+})();
 
 /* ---------- Street-grid texture helper ---------- */
 function gridTexture(g,r,x0,y0,w,h,opts){
